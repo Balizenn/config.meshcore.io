@@ -8,6 +8,7 @@ import {
   buildAclCommands as diffAcl, validateAcl as checkAcl,
 } from './config-model.js?v=20261204';
 
+const BALIZ_PUBLIC_KEY = '44c4ed01d4d6015c8047acf5d5539812e6a5a826c8236f704347fd608229659d';
 
 // Minimum firmware version required for each variable
 const varMinVersion = {
@@ -434,8 +435,24 @@ createApp({
 
     const acl = reactive({ supported: false, list: [] });  // [{ uid, pubkey, perms }]
     const aclDevice = reactive({ list: [] });
+    const balizAdminChange = ref(null);
+    const balizAclEntry = computed(() => acl.list.find(
+      (entry) => entry.pubkey.trim().toLowerCase() === BALIZ_PUBLIC_KEY
+    ));
+    const balizHasAdmin = computed(() =>
+      !!balizAclEntry.value && aclRole(balizAclEntry.value) === SerialCLI.PERM_ADMIN
+    );
+    const balizAdminPending = computed(() =>
+      balizHasAdmin.value && balizAdminChange.value?.uid === balizAclEntry.value.uid
+    );
+
+    // Manual edits to the staged row take precedence over the shortcut.
+    watch(balizAdminPending, (pending) => {
+      if (!pending) balizAdminChange.value = null;
+    }, { flush: 'sync' });
 
     const loadAcl = async () => {
+      balizAdminChange.value = null;
       let res;
       try {
         res = await cli.getAcl();
@@ -455,6 +472,29 @@ createApp({
 
     const deleteAclEntry = (uid) => {
       acl.list = acl.list.filter((c) => c.uid !== uid);
+    };
+
+    const toggleBalizAdmin = (enabled) => {
+      if (!acl.supported) return;
+      const entry = balizAclEntry.value;
+      if (!enabled) {
+        if (!balizAdminPending.value) return;
+        const { uid, previousPerms } = balizAdminChange.value;
+        if (previousPerms === null) deleteAclEntry(uid);
+        else entry.perms = previousPerms;
+        return;
+      }
+
+      if (balizHasAdmin.value) return;
+      if (entry) {
+        const previousPerms = entry.perms;
+        setAclRole(entry, SerialCLI.PERM_ADMIN);
+        balizAdminChange.value = { uid: entry.uid, previousPerms };
+      } else {
+        const uid = nextUid();
+        acl.list.push({ uid, pubkey: BALIZ_PUBLIC_KEY, perms: SerialCLI.PERM_ADMIN });
+        balizAdminChange.value = { uid, previousPerms: null };
+      }
     };
 
     const buildAclCommands = () =>
@@ -942,6 +982,7 @@ createApp({
     };
 
     const importAcl = (imported) => {
+      balizAdminChange.value = null;
       const uidByPubKey = new Map(aclDevice.list.map((c) => [c.pubkey, c.uid]));
       acl.list = (Array.isArray(imported) ? imported : []).map((c) => {
         const pubkey = String(c.pubkey ?? '').trim().toLowerCase();
@@ -1344,7 +1385,7 @@ createApp({
       regions, regionsEditable, regionsChanged, regionChoices, addRegion, deleteRegion,
       regionParents, isValidRegionName, ROOT_UID,
       acl, aclChanged, ACL_ROLES, aclRole, setAclRole, isValidPubKey,
-      addAclEntry, deleteAclEntry,
+      addAclEntry, deleteAclEntry, toggleBalizAdmin, balizHasAdmin, balizAdminPending,
       consoleDialog, consoleOutput, consoleCmdInput, consoleLog, consoleCmd, consoleBusy,
       openConsole, sendConsoleCmd, consoleHistoryUp, consoleHistoryDown, regionLoadMode,
       consoleFocus, consoleCopy, consoleTab, consoleSuggestion,
