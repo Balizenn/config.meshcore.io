@@ -32,7 +32,7 @@ Web-based configuration tool for MeshCore Repeater, Room Server and Sensor nodes
 
 | Section | Description |
 |---------|-------------|
-| **Info & Actions** | Device info, export/import, console, OTA, reboot |
+| **Info & Actions** | Device info, configuration profiles, export/import, console, OTA, reboot |
 | **Name & Location** | Node name (with byte counter), coordinates, interactive map |
 | **Access** | Guest password, admin password |
 | **Access control** | Per-node access list: public keys and their roles (read only / read-write / admin) |
@@ -60,6 +60,17 @@ css/style.css       Application styles
 ```
 
 ## Notes
+
+### Configuration profiles
+
+Choose **Load profile** next to **Export** to fill in the form. Review the
+settings and click **Save settings** to write them to the node.
+
+Edit `profiles.json` to add or change a profile. Its key is the label shown in
+the menu. Each profile contains a `vars` object and may define a `regions` object
+with `list`, `home` and `default`, using the same structure as an exported
+configuration. Profile regions are added to the existing tree or re-parented
+as needed. Existing regions keep their flood permissions.
 
 ### Regions
 

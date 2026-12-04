@@ -1,0 +1,110 @@
+{
+  "fr-bzh22_params": {
+    "vars": {
+      "repeat": true,
+      "radio": {"freq": "869.618", "bw": "62.5", "sf": "8", "cr": "8"},
+      "tx": 22,
+      "af": 9,
+      "flood.max.unscoped": 5,
+      "flood.max.advert": 12,
+      "flood.advert.interval": 24,
+      "advert.interval": 0,
+      "agc.reset.interval": 4,
+      "multi.acks": "1",
+      "path.hash.mode": 1,
+      "loop.detect": "minimal"
+    },
+    "regions": {
+      "home": "fr",
+      "default": "fr",
+      "list": [
+        {"name": "eu", "parent": "*", "flood": true},
+        {"name": "fr", "parent": "eu", "flood": true},
+        {"name": "fr-ouest", "parent": "fr", "flood": true},
+        {"name": "fr-bre", "parent": "fr-ouest", "flood": true},
+        {"name": "fr-22", "parent": "fr-bre", "flood": true}
+      ]
+    }
+  },
+  "fr-bzh29_params": {
+    "vars": {
+      "repeat": true,
+      "radio": {"freq": "869.618", "bw": "62.5", "sf": "8", "cr": "8"},
+      "tx": 22,
+      "af": 9,
+      "flood.max.unscoped": 5,
+      "flood.max.advert": 12,
+      "flood.advert.interval": 24,
+      "advert.interval": 0,
+      "agc.reset.interval": 4,
+      "multi.acks": "1",
+      "path.hash.mode": 1,
+      "loop.detect": "minimal"
+    },
+    "regions": {
+      "home": "fr",
+      "default": "fr",
+      "list": [
+        {"name": "eu", "parent": "*", "flood": true},
+        {"name": "fr", "parent": "eu", "flood": true},
+        {"name": "fr-ouest", "parent": "fr", "flood": true},
+        {"name": "fr-bre", "parent": "fr-ouest", "flood": true},
+        {"name": "fr-29", "parent": "fr-bre", "flood": true}
+      ]
+    }
+  },
+  "fr-bzh35_params": {
+    "vars": {
+      "repeat": true,
+      "radio": {"freq": "869.618", "bw": "62.5", "sf": "8", "cr": "8"},
+      "tx": 22,
+      "af": 9,
+      "flood.max.unscoped": 5,
+      "flood.max.advert": 12,
+      "flood.advert.interval": 24,
+      "advert.interval": 0,
+      "agc.reset.interval": 4,
+      "multi.acks": "1",
+      "path.hash.mode": 1,
+      "loop.detect": "minimal"
+    },
+    "regions": {
+      "home": "fr",
+      "default": "fr",
+      "list": [
+        {"name": "eu", "parent": "*", "flood": true},
+        {"name": "fr", "parent": "eu", "flood": true},
+        {"name": "fr-ouest", "parent": "fr", "flood": true},
+        {"name": "fr-bre", "parent": "fr-ouest", "flood": true},
+        {"name": "fr-35", "parent": "fr-bre", "flood": true}
+      ]
+    }
+  },
+  "fr-bzh56_params": {
+    "vars": {
+      "repeat": true,
+      "radio": {"freq": "869.618", "bw": "62.5", "sf": "8", "cr": "8"},
+      "tx": 22,
+      "af": 9,
+      "flood.max.unscoped": 5,
+      "flood.max.advert": 12,
+      "flood.advert.interval": 24,
+      "advert.interval": 0,
+      "agc.reset.interval": 4,
+      "multi.acks": "1",
+      "path.hash.mode": 1,
+      "loop.detect": "minimal"
+    },
+    "regions": {
+      "home": "fr",
+      "default": "fr",
+      "list": [
+        {"name": "eu", "parent": "*", "flood": true},
+        {"name": "fr", "parent": "eu", "flood": true},
+        {"name": "fr-ouest", "parent": "fr", "flood": true},
+        {"name": "fr-bre", "parent": "fr-ouest", "flood": true},
+        {"name": "fr-56", "parent": "fr-bre", "flood": true}
+      ]
+    }
+  }
+}

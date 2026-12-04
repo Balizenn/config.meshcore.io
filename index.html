@@ -252,6 +252,20 @@
                 Export current configuration to a JSON file
               </div>
             </button>
+            <div class="field border label suffix small no-margin" style="min-width: 12em; align-self: center;">
+              <select id="config-profile" v-model="app.selectedProfile"
+                :disabled="!Object.keys(app.profiles).length" @change="loadProfile">
+                <option v-if="app.profilesLoading" value="" disabled>Loading profiles…</option>
+                <option v-else-if="Object.keys(app.profiles).length" value="" disabled>Select a profile…</option>
+                <option v-else value="" disabled>Profiles unavailable</option>
+                <option v-for="name in Object.keys(app.profiles)" :key="name" :value="name">{{ name }}</option>
+              </select>
+              <label for="config-profile">Load profile</label>
+              <i>arrow_drop_down</i>
+              <div class="tooltip right max bottom" @click.stop>
+                Fill in the form with a configuration profile. Review the changes, then click Save settings to apply them.
+              </div>
+            </div>
           </div>
           <div class="small-space"></div>
           <div class="row">

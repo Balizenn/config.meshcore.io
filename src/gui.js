@@ -44,7 +44,10 @@ createApp({
       locked: true,
       showAdvanced: localStorage.getItem('show.advanced') === '1',
       busy: '',
-      presets: [],
+      presets: [{ title: 'Custom' }],
+      profiles: {},
+      profilesLoading: true,
+      selectedProfile: '',
       map: null,
       marker: null,
       device: {
@@ -210,6 +213,7 @@ createApp({
     onMounted(() => {
       document.addEventListener('pointerover', onTooltipHover, { passive: true });
       document.addEventListener('focusin', onTooltipHover, { passive: true });
+      void getProfiles();
     });
 
     const initMap = () => {
@@ -278,12 +282,31 @@ createApp({
     }
 
     const getPresets = async () => {
-      const res = await fetch('https://api.meshcore.nz/api/v1/config');
-      app.presets = (await res.json()).config.suggested_radio_settings.entries;
-      app.presets.unshift({
-        title: 'Custom'
-      })
-    }
+      try {
+        const res = await fetch('https://api.meshcore.nz/api/v1/config');
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const entries = (await res.json()).config.suggested_radio_settings.entries;
+        app.presets = [{ title: 'Custom' }, ...entries];
+      } catch (e) {
+        console.warn('Could not load suggested radio settings', e);
+      }
+    };
+
+    const getProfiles = async () => {
+      try {
+        const res = await fetch('./profiles.json', { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const profiles = await res.json();
+        if (!profiles || typeof profiles !== 'object' || Array.isArray(profiles)) {
+          throw new Error('Expected profiles keyed by name');
+        }
+        app.profiles = profiles;
+      } catch (e) {
+        console.warn('Could not load profiles.json', e);
+      } finally {
+        app.profilesLoading = false;
+      }
+    };
 
     const setRadioPreset = (presetIndex) => {
       const preset = app.presets[presetIndex];
@@ -976,6 +999,17 @@ createApp({
       showMessage('Configuration exported.', 'download');
     };
 
+    const applyConfigVars = (importedVars) => {
+      const vars = app.device.vars;
+      for (const key of Object.keys(vars)) {
+        if (key in importedVars && supportsVar(key)) {
+          vars[key] = typeof importedVars[key] === 'object'
+            ? { ...importedVars[key] }
+            : importedVars[key];
+        }
+      }
+    };
+
     const importConfig = () => {
       const input = document.createElement('input');
       input.type = 'file';
@@ -990,14 +1024,7 @@ createApp({
             alert('Invalid config file: missing vars.');
             return;
           }
-          const vars = app.device.vars;
-          for (const key of Object.keys(vars)) {
-            if (key in data.vars && supportsVar(key)) {
-              vars[key] = typeof data.vars[key] === 'object'
-                ? { ...data.vars[key] }
-                : data.vars[key];
-            }
-          }
+          applyConfigVars(data.vars);
           if (data.vars['prv.key']) {
             app.device.importPrvKey = data.vars['prv.key'];
           }
@@ -1023,6 +1050,44 @@ createApp({
         }
       };
       input.click();
+    };
+
+    const applyProfileRegions = (profile) => {
+      const list = regions.list.map((r) => ({ ...r }));
+      const byName = new Map(list.map((r) => [r.name.toLowerCase(), r]));
+      for (const { name, flood } of profile.list) {
+        const key = name.toLowerCase();
+        if (byName.has(key)) continue;
+        const row = { uid: nextUid(), name, parentUid: ROOT_UID, flood };
+        list.push(row);
+        byName.set(key, row);
+      }
+      for (const { name, parent } of profile.list) {
+        const row = byName.get(name.toLowerCase());
+        if (row.uid !== ROOT_UID) {
+          row.parentUid = byName.get(parent?.toLowerCase())?.uid ?? ROOT_UID;
+        }
+      }
+
+      regions.list = list;
+      regions.homeUid = byName.get(profile.home?.toLowerCase())?.uid ?? regions.homeUid;
+      if (regions.supportsDefault) {
+        regions.defaultUid = byName.get(profile.default?.toLowerCase())?.uid ?? regions.defaultUid;
+      }
+    };
+
+    const loadProfile = () => {
+      const profile = app.profiles[app.selectedProfile];
+      app.selectedProfile = '';
+      if (!profile?.vars || typeof profile.vars !== 'object' || Array.isArray(profile.vars)) return;
+
+      applyConfigVars(profile.vars);
+      if (profile.regions && !regionsEditable.value) {
+        showMessage('Profile settings loaded. The region tree is unavailable and was skipped.', 'info');
+        return;
+      }
+      if (Array.isArray(profile.regions?.list)) applyProfileRegions(profile.regions);
+      showMessage('Profile loaded. Review the form before saving.', 'upload');
     };
 
     const copyPrvKey = async () => {
@@ -1272,7 +1337,7 @@ createApp({
       setData, snackbar, showMessage, setRadioPreset,
       mapDialog, showMap, setMapLatLon, requestLocation,
       dutyCycle, ownerInfoBytes, onOwnerInfoInput,
-      hasChanges, exportConfig, importConfig, copyPrvKey,
+      hasChanges, exportConfig, importConfig, loadProfile, copyPrvKey,
       nameBytes, nameMaxBytes, onNameInput,
       vanityDialog, vanity,
       openVanityDialog, closeVanityDialog, startVanityGen, cancelVanityGen, applyVanityKey,
