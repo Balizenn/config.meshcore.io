@@ -1,5 +1,5 @@
 import { createApp, ref, reactive, onMounted, computed, watch } from '../lib/vue.esm-browser.js';
-import { SerialCLI } from '../lib/serial-cli.js?v=20261204-serial-save';
+import { SerialCLI } from '../lib/serial-cli.js?v=20261204-upstream-serial';
 import { VanityKeyGenerator } from '../lib/vanity-key-generator.js?v=20261204';
 import {
   ROOT_UID, isValidRegionName, regionDescendants, regionParentOptions,
@@ -582,18 +582,43 @@ createApp({
     // The firmware defers the ACL write by LAZY_CONTACTS_WRITE_DELAY (5s), so
     // give it a margin before anything can reboot the device out from under it.
     const ACL_WRITE_DELAY_MS = 6000;
+    const saveStatus = ref(null);
+
+    const rejectFailedWrite = (reply, setting) => {
+      if (!reply || /^\(?(?:err|unknown|invalid)/i.test(reply)) {
+        throw new Error(`${setting}: ${reply || 'empty reply'}`);
+      }
+    };
+
+    const writeSetting = async (key, value) => {
+      let reply;
+      try {
+        reply = await cli.setVariable(key, value);
+      } catch (error) {
+        // Check these idempotent routing settings before replaying a timed-out write.
+        if ((key !== 'path.hash.mode' && key !== 'multi.acks')
+          || error.message !== `Command timeout: set ${key} ${value}`) throw error;
+        const actual = cli.parseVariableResponse(await cli.getVariable(key));
+        if (actual === Number(value)) return;
+        if (!Number.isInteger(actual)) throw error;
+        reply = await cli.setVariable(key, value);
+      }
+      rejectFailedWrite(reply, key);
+    };
 
     const setData = async() => {
+      if (app.locked) return;
       const vars = app.device.vars;
       const varsDevice = app.device.varsDevice;
       const rebootKeys = new Set(['radio', 'prv.key']);
 
       const invalid = validateRegions() || validateAcl();
       if (invalid) {
-        alert(`Cannot save:\n\n${invalid}`);
+        saveStatus.value = { icon: 'error', text: invalid };
         return;
       }
 
+      saveStatus.value = null;
       app.locked = true;
       app.busy = 'Saving configuration...';
       try {
@@ -626,19 +651,16 @@ createApp({
           }
           console.log('saving', key, ':', value);
 
-          if (key === 'path.hash.mode' || key === 'multi.acks') {
-            await cli.setVerifiedIntegerVariable(key, value);
-          } else {
-            await cli.setVariable(key, value);
-          }
+          await writeSetting(key, value);
+          varsDevice[key] = typeof vars[key] === 'object' ? { ...vars[key] } : vars[key];
         }
         if(app.device.importPrvKey) {
-          await cli.setVariable('prv.key', app.device.importPrvKey);
+          rejectFailedWrite(await cli.setVariable('prv.key', app.device.importPrvKey), 'Private key');
           app.device.importPrvKey = '';
           needsReboot = true;
         }
         if(app.device.password) {
-          await cli.sendCommand(`password ${app.device.password}`);
+          rejectFailedWrite(await cli.sendCommand(`password ${app.device.password}`), 'Admin password');
           app.device.password = '';
         }
 
@@ -650,6 +672,9 @@ createApp({
             console.log('region:', cmd, '->', reply);
             if (/^err/i.test(reply)) throw new Error(`"${cmd}" failed: ${reply}`);
           }
+          regionsDevice.list = regions.list.map((r) => ({ ...r }));
+          regionsDevice.homeUid = regions.homeUid;
+          regionsDevice.defaultUid = regions.defaultUid;
         }
 
         const aclCmds = buildAclCommands();
@@ -663,10 +688,19 @@ createApp({
           // The firmware writes the ACL lazily, ~5s after the last change.
           app.busy = 'Waiting for the device to write the access list...';
           await new Promise((resolve) => setTimeout(resolve, ACL_WRITE_DELAY_MS));
+          aclDevice.list = acl.list.map((c) => ({ ...c }));
+          balizAdminChange.value = null;
         }
 
-        app.busy = 'Reading configuration...';
-        await getData();
+        try {
+          await getData();
+          saveStatus.value = { icon: 'check_circle', text: 'Settings saved on the repeater.' };
+        } catch (readError) {
+          saveStatus.value = {
+            icon: 'warning',
+            text: `Settings saved. Could not reread the repeater (${readError.message}).`,
+          };
+        }
         if(needsReboot) {
           if(confirm('Settings saved. Some changes require a reboot to take effect.\n\nReboot now?')) {
             cli.reboot();
@@ -674,7 +708,6 @@ createApp({
             return;
           }
         }
-        showMessage('Data successfully saved.', 'check_circle')
       }
       catch(err) {
         // Region and ACL edits are applied one command at a time, so a failure
@@ -687,7 +720,7 @@ createApp({
         } catch (readErr) {
           console.warn('Could not re-read configuration after a failed save', readErr);
         }
-        alert(`Cannot save: ${err.message}`);
+        saveStatus.value = { icon: 'error', text: `Save stopped: ${err.message}` };
       }
       finally {
         app.busy = '';
@@ -1183,6 +1216,7 @@ createApp({
       app.connecting = app.connected = false;
       app.locked = true;
       app.selectedProfile = '';
+      saveStatus.value = null;
     }
 
     // Commands accepted by the current MeshCore CommonCLI, plus the
@@ -1384,7 +1418,7 @@ createApp({
       app, connect, disconnect,
       reboot, erase, sendAdvert, startOTA,
       statsDialog, stats, statsRows, openStats, refreshStats,
-      setData, snackbar, showMessage, setRadioPreset,
+      setData, saveStatus, snackbar, showMessage, setRadioPreset,
       mapDialog, showMap, setMapLatLon, requestLocation,
       dutyCycle, ownerInfoBytes, onOwnerInfoInput,
       hasChanges, exportConfig, importConfig, loadProfile, copyPrvKey,

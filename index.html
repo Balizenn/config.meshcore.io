@@ -822,14 +822,20 @@
         <span>You have unsaved changes</span>
       </div>
       <div class="small-space" v-if="hasChanges"></div>
-      <button @click="setData">
+      <div v-if="saveStatus" class="row" role="status" style="align-items: center; gap: 0.5em;"
+        :style="{ color: saveStatus.icon === 'error' ? 'var(--error)' : 'var(--primary)' }">
+        <i aria-hidden="true">{{ saveStatus.icon }}</i>
+        <span>{{ saveStatus.text }}</span>
+      </div>
+      <div class="small-space" v-if="saveStatus"></div>
+      <button @click="setData" :disabled="app.locked">
         <i>save</i>
         <span>Save settings</span>
       </button>
     </main>
   </div>
   <script type="module" src="./lib/beer.min.js"></script>
-  <script type="module" src="./src/gui.js?v=20261204-serial-save"></script>
+  <script type="module" src="./src/gui.js?v=20261204-save-result"></script>
 </body>
 
 </html>
