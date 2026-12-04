@@ -1080,6 +1080,7 @@ createApp({
             else skipped.push('access list');
           }
 
+          app.selectedProfile = '';
           showMessage(
             skipped.length
               ? `Configuration imported (${skipped.join(' and ')} skipped, not supported by this device).`
@@ -1119,8 +1120,10 @@ createApp({
 
     const loadProfile = () => {
       const profile = app.profiles[app.selectedProfile];
-      app.selectedProfile = '';
-      if (!profile?.vars || typeof profile.vars !== 'object' || Array.isArray(profile.vars)) return;
+      if (!profile?.vars || typeof profile.vars !== 'object' || Array.isArray(profile.vars)) {
+        app.selectedProfile = '';
+        return;
+      }
 
       applyConfigVars(profile.vars);
       if (profile.regions && !regionsEditable.value) {
@@ -1174,6 +1177,7 @@ createApp({
       await cli.disconnect();
       app.connecting = app.connected = false;
       app.locked = true;
+      app.selectedProfile = '';
     }
 
     // Commands accepted by the current MeshCore CommonCLI, plus the
