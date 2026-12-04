@@ -1,12 +1,12 @@
 import { createApp, ref, reactive, onMounted, computed, watch } from '../lib/vue.esm-browser.js';
-import { SerialCLI } from '../lib/serial-cli.js';
-import { VanityKeyGenerator } from '../lib/vanity-key-generator.js';
+import { SerialCLI } from '../lib/serial-cli.js?v=20261204';
+import { VanityKeyGenerator } from '../lib/vanity-key-generator.js?v=20261204';
 import {
   ROOT_UID, isValidRegionName, regionDescendants, regionParentOptions,
   buildRegionCommands as diffRegions, validateRegions as checkRegions,
   ACL_ROLES, aclRole, setAclRole, isValidPubKey,
   buildAclCommands as diffAcl, validateAcl as checkAcl,
-} from './config-model.js';
+} from './config-model.js?v=20261204';
 
 
 // Minimum firmware version required for each variable
