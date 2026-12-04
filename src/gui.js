@@ -1,5 +1,5 @@
 import { createApp, ref, reactive, onMounted, computed, watch } from '../lib/vue.esm-browser.js';
-import { SerialCLI } from '../lib/serial-cli.js?v=20261204';
+import { SerialCLI } from '../lib/serial-cli.js?v=20261204-serial-save';
 import { VanityKeyGenerator } from '../lib/vanity-key-generator.js?v=20261204';
 import {
   ROOT_UID, isValidRegionName, regionDescendants, regionParentOptions,
@@ -79,13 +79,13 @@ createApp({
           lon: 0,
           'int.thresh': 0,
           'agc.reset.interval': 0,
-          'multi.acks': 0,
           'owner.info': '',
           'path.hash.mode': 0,
           'loop.detect': 'off',
           cad: false,
           'radio.rxgain': false,
           'adc.multiplier': 0,
+          'multi.acks': '0',
         },
         varsDevice: {}
       },
@@ -626,7 +626,11 @@ createApp({
           }
           console.log('saving', key, ':', value);
 
-          await cli.setVariable(key, value);
+          if (key === 'path.hash.mode' || key === 'multi.acks') {
+            await cli.setVerifiedIntegerVariable(key, value);
+          } else {
+            await cli.setVariable(key, value);
+          }
         }
         if(app.device.importPrvKey) {
           await cli.setVariable('prv.key', app.device.importPrvKey);
@@ -679,6 +683,7 @@ createApp({
         try {
           app.busy = 'Re-reading configuration...';
           await getData();
+          app.selectedProfile = '';
         } catch (readErr) {
           console.warn('Could not re-read configuration after a failed save', readErr);
         }
